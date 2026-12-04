@@ -1,17 +1,19 @@
 /**
  * Move the package version to today's dated form.
  *
- * The version is `yyyy.M.d-x`, where `x` counts the releases shipped that day:
- * the first release of 2026-11-21 is `2026.11.21-1`, the next one
- * `2026.11.21-2`, and the first release of the following day starts over at
- * `2026.11.22-1`. A version that already carries today's date is incremented;
+ * The version is `yyyy-MM-dd-x`, where `x` counts the releases shipped that
+ * day: the first release of 2026-12-05 is `2026-12-05-1`, the next one
+ * `2026-12-05-2`, and the first release of the following day starts over at
+ * `2026-12-06-1`. A version that already carries today's date is incremented;
  * anything else — an older date, or a version from before this scheme — starts
  * that day's count at 1.
  *
- * Month and day are not zero-padded. A leading zero is illegal in a semver
- * numeric identifier, so `2026.12.04-1` is not a version at all: npm silently
- * rewrites it to `2026.12.4-1`, and the manifest, the lock file and the
- * published package would then disagree about the same release.
+ * The date is zero-padded and hyphen-separated on purpose: it reads as a date
+ * everywhere, and the plugin is distributed through git — the index pins a
+ * commit, profiles link the checkout or install from the repository — not
+ * through the npm registry. This string is not a semver version, so
+ * `npm publish` refuses it with `Invalid version`; `npm pack`, a `link:`
+ * dependency and a git install are unaffected.
  *
  * Run by hand before a release (`npm run bump`), never from `build`: rebuilding
  * is not shipping, and a build that rewrote `package.json` would leave every
@@ -28,16 +30,17 @@ import { fileURLToPath } from 'node:url'
 /** This script's own package root, used when no other directory is named. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** The dated version shape this script maintains. Padded or not, both read back. */
-const DATED = /^(\d{4})\.(\d{1,2})\.(\d{1,2})-(\d+)$/
+/** The dated version shape this script maintains. */
+const DATED = /^(\d{4})-(\d{2})-(\d{2})-(\d+)$/
 
 /**
  * The day an instant falls on, in the local time zone.
  * @param {Date} [now] - the instant; defaults to now.
- * @returns {string} `yyyy.M.d`.
+ * @returns {string} `yyyy-MM-dd`.
  */
 export function today(now = new Date()) {
-  return `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
 /**
@@ -48,8 +51,7 @@ export function today(now = new Date()) {
  */
 export function nextVersion(current, day) {
   const matched = DATED.exec(current)
-  const build = matched !== null
-    && `${matched[1]}.${Number(matched[2])}.${Number(matched[3])}` === day
+  const build = matched !== null && `${matched[1]}-${matched[2]}-${matched[3]}` === day
     ? Number(matched[4]) + 1
     : 1
   return `${day}-${build}`
