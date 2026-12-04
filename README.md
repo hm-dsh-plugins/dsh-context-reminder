@@ -70,13 +70,15 @@ dsh plugin --profile web add github:hm-dsh-plugins/dsh-context-reminder
 
 ## 版本号
 
-包版本是 `yyyy-MM-dd-x`：`x` 是当天第几次发布，跨天从 1 重新开始。
+包版本是 `yyyy.M.d-x`：`x` 是当天第几次发布，跨天从 1 重新开始。
 
 ```powershell
 npm run bump    # 改成今天该发的版本
 ```
 
-这个写法不是合法 semver，`npm publish` 会报 `Invalid version`。插件走 git 分发——索引钉 commit，profile 用 `link:` 或从仓库安装——`npm pack` 与这两条安装路径都不受影响。若要发布到 npm，把日期挪进预发布段即可，例如 `0.0.0-2026-12-05.1`。
+月和日不补零，分隔符是点。版本号在 npm、DSH 插件管理器与索引里都按 semver 解析：`2026.12.05-1`（前导零）与 `2026-12-05-1`（连字符）都不是合法版本，索引用 `semver.gt` 比较版本时会在它们上面抛错，整个索引解析失败。
+
+`-x` 是 semver 的预发布标识，发布 npm 时要带 `--tag latest`。
 
 ## 开发
 

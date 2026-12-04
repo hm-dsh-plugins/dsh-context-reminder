@@ -111,3 +111,11 @@
 处理：按作者要求改为 `2026-12-05-1`。该字符串不是 semver，`npm publish` 通道不可用；插件的分发路径是 git——索引钉 commit，profile 用 `link:` 或从仓库安装——`npm pack` 与这两条安装路径不受影响。`README.md` 与 `scripts/version.test.mjs` 都写明这一点，后者显式断言该字符串不是 semver，避免下一轮误判为"仍未修复"。
 
 F1 的结论由"已修复（改不补零）"改为"按作者裁定关闭"：reviewer 指出的 registry 与仓库版本号不一致不会发生，因为不发布到 registry；代价是 npm 发布通道不可用。
+
+## 6. 补记二：作者改回（2026-12-05 04:05 +0800）
+
+作者确认 DSH 索引按 semver 解析 `version`，补零会让索引报错，要求改回不补零的写法。§5 的裁定作废。
+
+依据：`packages/boot/plugin-manager/src/index.ts:197` 用 `semver.valid(installed)` 判断，`packages/boot/plugin-market/src/index.ts:517` 用 `semver.gt(version.version, installedVersion)` 比较。`semver.gt` 遇到无法解析的版本会抛 `Invalid Version`，一条非法版本足以让整份索引解析失败。`2026.12.05-1`（前导零）与 `2026-12-05-1`（连字符）都会命中这条路径。
+
+处理：恢复 `yyyy.M.d-x`，版本 `2026.12.5-1`。`scripts/version.test.mjs` 同时断言这两种被否决的写法确实不是 semver，避免再次改回去。
