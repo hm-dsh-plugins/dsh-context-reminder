@@ -11,9 +11,11 @@
  * or a seat that never got its settings reader.
  */
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 
+import { PLUGIN_NAME } from '../src/plugin.js'
 import {
-  DEFAULT_LIMITS, dueReminder, forgetSession, occupancyPercent, reminderLevel, shownLevel,
+  DEFAULT_LIMITS, dueReminder, occupancyPercent, reminderLevel,
 } from '../src/client/reminder.js'
 import { limitsFrom, loadLimits } from '../src/client/config.js'
 
@@ -73,7 +75,6 @@ assert.equal(occupancyPercent({ contextWindow: 128_000 }), null)
 assert.equal(occupancyPercent(undefined), null)
 
 // One Session: every further 10% asks again, and only then.
-forgetSession('s1')
 assert.equal(dueReminder('s1', 12), null)
 assert.deepEqual(dueReminder('s1', 26), { level: 25, percent: 26 })
 assert.equal(dueReminder('s1', 33), null, 'same level must not reopen the dialog')
@@ -82,19 +83,22 @@ assert.equal(dueReminder('s1', 42), null)
 assert.deepEqual(dueReminder('s1', 52), { level: 45, percent: 52 })
 assert.equal(dueReminder('s1', null), null)
 
-// A compaction (or a cleared history) drops below the start and re-arms the ladder.
+// A compaction (or a cleared history) drops below the start and re-arms the
+// ladder: the same level must raise again, which is what clearing the latch means.
 assert.equal(dueReminder('s1', 12), null)
-assert.equal(shownLevel('s1'), null)
 assert.deepEqual(dueReminder('s1', 26), { level: 25, percent: 26 })
 
 // Sessions latch independently, and each ladder is judged on its own start.
-forgetSession('s2')
-forgetSession('s3')
-assert.equal(shownLevel('s2'), null)
 assert.deepEqual(dueReminder('s2', 30), { level: 25, percent: 30 })
 assert.deepEqual(dueReminder('s1', 41), { level: 35, percent: 41 })
 assert.equal(dueReminder('s3', 40, custom), null)
 assert.deepEqual(dueReminder('s3', 52, custom), { level: 50, percent: 52 })
+
+// The patch file states the entry id separately from the package name; both
+// must name the same plugin, or Settings would show fields nothing reads.
+const patchFile = await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+assert.ok(patchFile.includes(`- id: ${PLUGIN_NAME}`), 'cordis.patch.yml must insert the package under its own name')
+assert.ok(patchFile.includes(`name: ${PLUGIN_NAME}`), 'cordis.patch.yml must load the package under its own name')
 
 // --- the built bundle ------------------------------------------------------
 
@@ -169,7 +173,7 @@ for (const dispose of disposers) if (typeof dispose === 'function') dispose()
 assert.equal(registered.length, 1, `unexpected registrations: ${JSON.stringify(registered.map(({ entry }) => entry))}`)
 const [{ entry, component }] = registered
 assert.equal(entry.name, 'conversation.composer.dock')
-assert.equal(entry.id, 'dsh-context-reminder')
+assert.equal(entry.id, PLUGIN_NAME)
 assert.equal(entry.locale, 'dshContextReminder')
 assert.equal(typeof component, 'function')
 assert.equal(typeof entry.inject, 'function')

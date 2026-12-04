@@ -44,19 +44,30 @@ export function reminderLevel(percent, limits = DEFAULT_LIMITS) {
 const latches = new Map()
 
 /**
- * The level already shown for one Session.
- * @param {string} sessionId - Session identity.
- * @returns {number | null} that level, or null when nothing has been shown.
+ * How many Sessions keep a latch. A page can open many conversations over its
+ * lifetime and only the ones still on screen matter, so the map is a cache with
+ * a ceiling rather than a record that grows forever.
  */
-export function shownLevel(sessionId) {
-  return latches.get(sessionId) ?? null
+const MAX_LATCHED_SESSIONS = 64
+
+/**
+ * Record the level shown for one Session, keeping the map bounded.
+ * @param {string} sessionId - Session identity.
+ * @param {number} level - the level just shown.
+ */
+function latch(sessionId, level) {
+  latches.delete(sessionId)
+  latches.set(sessionId, level)
+  while (latches.size > MAX_LATCHED_SESSIONS) {
+    latches.delete(latches.keys().next().value)
+  }
 }
 
 /**
  * Forget one Session's latch.
  * @param {string} sessionId - Session identity.
  */
-export function forgetSession(sessionId) {
+function forget(sessionId) {
   latches.delete(sessionId)
 }
 
@@ -73,12 +84,12 @@ export function dueReminder(sessionId, percent, limits = DEFAULT_LIMITS) {
   if (percent === null) return null
   const level = reminderLevel(percent, limits)
   if (level === null) {
-    forgetSession(sessionId)
+    forget(sessionId)
     return null
   }
-  const shown = shownLevel(sessionId)
+  const shown = latches.get(sessionId) ?? null
   if (shown !== null && level <= shown) return null
-  latches.set(sessionId, level)
+  latch(sessionId, level)
   return { level, percent }
 }
 

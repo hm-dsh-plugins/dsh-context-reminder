@@ -11,10 +11,11 @@
  * the reminder never silently switches to a range nobody asked for.
  */
 
+import { PLUGIN_NAME } from '../plugin.js'
 import { DEFAULT_LIMITS } from './reminder.js'
 
-/** This plugin's settings namespace: its profile entry id. */
-const NS = 'dsh-context-reminder'
+/** This plugin's settings namespace: its profile entry id, which is the package name. */
+const NS = PLUGIN_NAME
 
 /**
  * Clamp one configured number into the range the settings form allows.

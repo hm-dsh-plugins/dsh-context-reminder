@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-reminder",
-  "version": "2026.11.24-1",
+  "version": "2026.12.4-1",
   "description": "Reminds you to compact the conversation when context usage reaches a configurable start (25% by default), then again every further step (10% by default).",
   "type": "module",
   "author": "Hiro Muraki",
@@ -18,7 +18,6 @@
   },
   "files": [
     "lib",
-    "!lib/**/*.map",
     "cordis.patch.yml",
     "README.md",
     "LICENSE"
@@ -46,6 +45,7 @@
     "build:client": "node scripts/build.mjs --client-only",
     "bump": "node scripts/bump-version.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "test": "node scripts/smoke.mjs && node scripts/version.test.mjs",
     "prepack": "npm run build"
   },
   "peerDependencies": {

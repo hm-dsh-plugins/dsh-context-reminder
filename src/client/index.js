@@ -7,11 +7,12 @@
  * 10% (35, 45, …) asks again. The seat draws nothing until one of those
  * moments.
  */
+import { PLUGIN_NAME } from '../plugin.js'
 import { ContextReminder } from './ContextReminder.jsx'
 import { loadLimits } from './config.js'
 import { en, zh } from './locales.js'
 
-export const name = 'dsh-context-reminder'
+export const name = PLUGIN_NAME
 
 /** This package's copy namespace. */
 const NS = 'dshContextReminder'
@@ -27,17 +28,19 @@ export const inject = ['slots', 'locale', 'remote', 'remote.commands', 'remote.s
  * Run `/compact` for one Session through the Host command plane.
  * @param {import('@deepseek-ai/cordis').Context} ctx - the client root context.
  * @param {string} sessionId - the Session to compact.
- * @returns {Promise<string | null>} failure copy, or null once the Host
- * accepted the command.
+ * @returns {Promise<{ message: string | null } | null>} null once the Host
+ * accepted the command, otherwise the failure: `message` is the Host's own
+ * text, or null when it does not register `/compact` at all and the seat has to
+ * supply localised copy.
  */
 async function compactContext(ctx, sessionId) {
   try {
     const result = await ctx.remote.commands.execute(sessionId, '/compact', [])
-    if (!result.ok) return result.error.message
-    if (result.value === undefined) return 'unknown command: /compact'
-    return result.value.result.kind === 'error' ? result.value.result.text : null
+    if (!result.ok) return { message: result.error.message }
+    if (result.value === undefined) return { message: null }
+    return result.value.result.kind === 'error' ? { message: result.value.result.text } : null
   } catch (cause) {
-    return cause instanceof Error ? cause.message : String(cause)
+    return { message: cause instanceof Error ? cause.message : String(cause) }
   }
 }
 

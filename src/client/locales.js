@@ -14,6 +14,7 @@ export const zh = {
   'reminder.later': '暂不',
   'reminder.close': '关闭',
   'reminder.failed': '压缩失败：{reason}',
+  'reminder.unknownCommand': '宿主没有注册 /compact 命令',
 }
 
 /** English dictionary. */
@@ -25,4 +26,5 @@ export const en = {
   'reminder.later': 'Not now',
   'reminder.close': 'Close',
   'reminder.failed': 'Compaction failed: {reason}',
+  'reminder.unknownCommand': 'The Host does not register the /compact command',
 }

@@ -56,9 +56,12 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
   }, [running, percent, sessionId, ladder])
 
   const close = useCallback(() => {
+    // A compaction already on the wire must not be dismissed: its outcome would
+    // land on a dialog nobody can see, and the user would never learn why.
+    if (compacting) return
     setReminder(null)
     setFailure(null)
-  }, [])
+  }, [compacting])
 
   const compress = useCallback(async () => {
     if (reminder === null || compacting) return
@@ -82,10 +85,10 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
       onClose={close}
       footer={(
         <>
-          <Button variant="outline" onClick={close} disabled={compacting}>
+          <Button variant="outline" onClick={close} disabled={compacting} data-modal-autofocus>
             {t('reminder.later')}
           </Button>
-          <Button variant="primary" onClick={compress} disabled={compacting} data-modal-autofocus>
+          <Button variant="primary" onClick={compress} disabled={compacting}>
             {compacting ? t('reminder.compacting') : t('reminder.compact')}
           </Button>
         </>
@@ -100,7 +103,7 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
             lineHeight: '20px',
           }}
         >
-          {t('reminder.failed', { reason: failure })}
+          {t('reminder.failed', { reason: failure.message ?? t('reminder.unknownCommand') })}
         </p>
       )}
     </Modal>
