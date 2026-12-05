@@ -18,7 +18,7 @@
  *   node scripts/build.mjs --minify        # smaller bundle, harder to read
  */
 
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -100,10 +100,20 @@ async function buildClient() {
   if (result.status !== 0) throw new Error(`esbuild exited with ${String(result.status)}`)
 }
 
-/** Copy the host half into place, banner included. */
+/**
+ * Copy the host half into place, banner included.
+ *
+ * Every top-level module under `src/` is copied, not just `index.js`: the host
+ * entry imports `./plugin.js`, and a profile loads `lib/` directly, so a module
+ * left behind would make the whole entry fail to import at startup.
+ */
 async function buildHost() {
-  const entry = await readFile(join(root, 'src', 'index.js'), 'utf8')
-  await emit(join(root, 'lib', 'index.js'), entry)
+  const sources = await readdir(join(root, 'src'), { withFileTypes: true })
+  for (const entry of sources) {
+    if (!entry.isFile() || !entry.name.endsWith('.js')) continue
+    const source = await readFile(join(root, 'src', entry.name), 'utf8')
+    await emit(join(root, 'lib', entry.name), source)
+  }
 }
 
 // Clear only what this run regenerates. Wiping the whole directory would make

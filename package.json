@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-reminder",
-  "version": "2026.12.5-1",
+  "version": "2026.12.5-2",
   "description": "Reminds you to compact the conversation when context usage reaches a configurable start (25% by default), then again every further step (10% by default).",
   "type": "module",
   "author": "Hiro Muraki",

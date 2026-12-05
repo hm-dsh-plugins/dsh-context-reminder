@@ -183,4 +183,10 @@ assert.equal(typeof injected.compact, 'function')
 assert.equal(typeof injected.limits, 'function')
 assert.deepEqual(await injected.limits(), DEFAULT_LIMITS, 'an unreadable profile must keep the defaults')
 
-console.log(`smoke OK — ${definition.id}, ladder 25/35/45, ${registered.length} registration, teardown OK`)
+// The profile imports the host half straight from `lib/`, so a module the build
+// forgot is a startup failure, not a render glitch.
+const host = await import('../lib/index.js')
+assert.equal(host.name, PLUGIN_NAME, 'the host half must load and name the package')
+assert.notEqual(host.Config, undefined, 'the host half must export the settings schema')
+
+console.log(`smoke OK — ${definition.id}, ladder 25/35/45, ${registered.length} registration, host loads, teardown OK`)
