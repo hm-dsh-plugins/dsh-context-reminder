@@ -90,7 +90,9 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
       onClose={close}
       footer={(
         <>
-          <Button variant="outline" onClick={close} data-modal-autofocus>
+          {/* "Not now" answers the offer, and the offer is gone once compaction
+              started; dismissing the dialog itself stays available everywhere. */}
+          <Button variant="outline" onClick={close} disabled={compacting} data-modal-autofocus>
             {t('reminder.later')}
           </Button>
           <Button variant="primary" onClick={compress} disabled={compacting}>
