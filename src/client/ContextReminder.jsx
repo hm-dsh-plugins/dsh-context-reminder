@@ -35,6 +35,11 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
   const sawTurn = useRef(false)
   const latest = useRef(percent)
   latest.current = percent
+  // Whether the dialog is on screen, read by a compaction that settles after
+  // the user dismissed it. Closing is always allowed: the command's outcome is
+  // recorded in the conversation either way.
+  const visible = useRef(false)
+  visible.current = reminder !== null
 
   useEffect(() => {
     let live = true
@@ -56,12 +61,9 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
   }, [running, percent, sessionId, ladder])
 
   const close = useCallback(() => {
-    // A compaction already on the wire must not be dismissed: its outcome would
-    // land on a dialog nobody can see, and the user would never learn why.
-    if (compacting) return
     setReminder(null)
     setFailure(null)
-  }, [compacting])
+  }, [])
 
   const compress = useCallback(async () => {
     if (reminder === null || compacting) return
@@ -69,6 +71,9 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
     setFailure(null)
     const error = await compact(sessionId)
     setCompacting(false)
+    // Dismissed while the compaction was in flight: /compact still finished,
+    // and its outcome is already a node in the conversation.
+    if (!visible.current) return
     if (error === null) setReminder(null)
     else setFailure(error)
   }, [compact, compacting, reminder, sessionId])
@@ -85,7 +90,7 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
       onClose={close}
       footer={(
         <>
-          <Button variant="outline" onClick={close} disabled={compacting} data-modal-autofocus>
+          <Button variant="outline" onClick={close} data-modal-autofocus>
             {t('reminder.later')}
           </Button>
           <Button variant="primary" onClick={compress} disabled={compacting}>
