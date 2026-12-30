@@ -147,6 +147,12 @@ const module = definition.factory((name) => {
   throw new Error(`unexpected platform module: ${name}`)
 })
 
+assert.deepEqual(
+  module.inject,
+  ['slots', 'locale', 'remote', 'remote:commands', 'remote:settings'],
+  'associated remote services must be injected by their colon-separated keys',
+)
+
 const disposers = []
 const registered = []
 const ctx = {
