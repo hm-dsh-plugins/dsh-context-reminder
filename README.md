@@ -12,6 +12,7 @@
 | **Client** | 在输入框下方（`conversation.composer.dock`）挂一个平时不画任何东西的座位。它监视当前会话的回合边界与 `contextPressure` 投影：一回合跑完、占用越过起点时弹出一个对话框，标题写明当前百分比，正文提示压缩是有损的（较早的对话会变成摘要），底部是「压缩上下文」与「暂不」。 |
 
 - 「压缩上下文」执行的就是宿主命令 `/compact`（`ctx.remote.commands.execute`），成功即关窗，失败在对话框里显示原因，可以再点一次。
+- 弹窗弹出时记下 `contextPressure` 的 `projectedTokens`、`pressureTokens`、`contextWindow`；点确认时若其中任何一项与当前不同（例如另一个终端已经压缩，或期间有新消息、裁剪），就按「暂不」处理：直接关窗，不发送命令。
 - 压缩期间弹窗照常可以关掉（Esc、遮罩、右上角按钮）。`/compact` 本身在会话里是阻塞的，关掉弹窗既不会中断它，也不会丢信息：命令的执行与结果本来就是会话里的一个节点。页脚的「暂不」此时置灰——它回答的是"要不要压缩"，而压缩已经开始了。
 - 占用数字和输入框下方圆环同源：都用 `contextPressure` 的 `projectedTokens`（缺失时退回 `pressureTokens`）除以 `contextWindow`，取整并封顶 100，所以弹窗里的百分比与屏幕上看到的一致。
 - 只对**本回合结束后**的占用做判断；刚打开一个历史会话（占用已经很高）不会自己弹，得等下一次回合结束。
@@ -51,14 +52,14 @@
 profile 用 pnpm 的 `link:` 协议——**改完 `lib/` 刷新页面就生效**，不用重装：
 
 ```json
-"dsh-context-reminder": "link:S:/local/repos/dsh-plugins/dsh-context-reminder"
+"dsh-context-reminder": "link:S:/local/repos/hm-dsh-plugins/dsh-context-reminder"
 ```
 
 首次接线：
 
 ```powershell
 cd S:\local\app\deepseek-harness\content
-node --import tsx/esm apps/cli/src/bin.ts plugin --profile web add S:\local\repos\dsh-plugins\dsh-context-reminder
+node --import tsx/esm apps/cli/src/bin.ts plugin --profile web add S:\local\repos\hm-dsh-plugins\dsh-context-reminder
 ```
 
 装完重启 DSH，浏览器再刷新一次。卸载用包名 `dsh-context-reminder`。
