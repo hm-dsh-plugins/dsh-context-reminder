@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
-import { dueReminder, occupancyPercent } from './reminder.js'
+import { contextSnapshot, dueReminder, occupancyPercent, sameContext } from './reminder.js'
 
 /**
  * The reminder seat.
@@ -56,9 +56,9 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
     if (!sawTurn.current) return
     const due = dueReminder(sessionId, latest.current, ladder)
     if (due === null) return
-    setReminder(due)
+    setReminder({ ...due, context: contextSnapshot(pressure) })
     setFailure(null)
-  }, [running, percent, sessionId, ladder])
+  }, [running, percent, sessionId, ladder, pressure])
 
   const close = useCallback(() => {
     setReminder(null)
@@ -67,6 +67,13 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
 
   const compress = useCallback(async () => {
     if (reminder === null || compacting) return
+    // Another terminal may already have compacted or changed the context since
+    // this dialog was raised. Confirming the stale offer is "Later": the dialog
+    // closes and no command is sent, so the context cannot be compacted twice.
+    if (!sameContext(reminder.context, contextSnapshot(pressure))) {
+      close()
+      return
+    }
     setCompacting(true)
     setFailure(null)
     const error = await compact(sessionId)
@@ -76,7 +83,7 @@ export function ContextReminder({ sessionId, t, useSession, useProjection, compa
     if (!visible.current) return
     if (error === null) setReminder(null)
     else setFailure(error)
-  }, [compact, compacting, reminder, sessionId])
+  }, [close, compact, compacting, pressure, reminder, sessionId])
 
   if (reminder === null) return null
 

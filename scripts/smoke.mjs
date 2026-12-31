@@ -15,7 +15,7 @@ import { readFile } from 'node:fs/promises'
 
 import { PLUGIN_NAME } from '../src/plugin.js'
 import {
-  DEFAULT_LIMITS, dueReminder, occupancyPercent, reminderLevel,
+  DEFAULT_LIMITS, contextSnapshot, dueReminder, occupancyPercent, reminderLevel, sameContext,
 } from '../src/client/reminder.js'
 import { limitsFrom, loadLimits } from '../src/client/config.js'
 
@@ -73,6 +73,18 @@ assert.equal(occupancyPercent({ pressureTokens: 300_000, contextWindow: 128_000 
 assert.equal(occupancyPercent({ pressureTokens: 32_000 }), null)
 assert.equal(occupancyPercent({ contextWindow: 128_000 }), null)
 assert.equal(occupancyPercent(undefined), null)
+
+// A reminder's context identity: same figures confirm, any moved figure is stale.
+const raised = contextSnapshot({ pressureTokens: 32_000, projectedTokens: 40_000, contextWindow: 128_000 })
+assert.deepEqual(raised, { projectedTokens: 40_000, pressureTokens: 32_000, contextWindow: 128_000 })
+assert.equal(sameContext(raised, { projectedTokens: 40_000, pressureTokens: 32_000, contextWindow: 128_000 }), true)
+assert.equal(sameContext(raised, { projectedTokens: 12_000, pressureTokens: 32_000, contextWindow: 128_000 }), false,
+  'a compaction that moves the projection must stale the offer')
+assert.equal(sameContext(raised, { projectedTokens: 40_000, pressureTokens: 31_000, contextWindow: 128_000 }), false)
+assert.equal(sameContext(raised, { projectedTokens: 40_000, pressureTokens: 32_000, contextWindow: 64_000 }), false)
+assert.equal(sameContext(raised, contextSnapshot(undefined)), false, 'a vanished projection cannot confirm')
+assert.equal(sameContext(null, raised), false)
+assert.equal(contextSnapshot(undefined), null)
 
 // One Session: every further 10% asks again, and only then.
 assert.equal(dueReminder('s1', 12), null)

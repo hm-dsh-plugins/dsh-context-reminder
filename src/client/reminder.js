@@ -105,3 +105,37 @@ export function occupancyPercent(pressure) {
   if (used === undefined || pressure?.contextWindow === undefined || pressure.contextWindow <= 0) return null
   return Math.min(100, Math.round(used / pressure.contextWindow * 100))
 }
+
+/**
+ * The figures of a `contextPressure` value that identify the context a
+ * reminder was raised for. Appending a message, pruning, or compacting moves
+ * at least one of them, so a later equal tuple means the offer still describes
+ * the same context.
+ * @param {{ projectedTokens?: number, pressureTokens?: number, contextWindow?: number } | undefined} pressure
+ * - the `contextPressure` projection value.
+ * @returns {{ projectedTokens: number | null, pressureTokens: number | null, contextWindow: number | null } | null}
+ * the identity, or null until the projection is known.
+ */
+export function contextSnapshot(pressure) {
+  if (pressure === undefined || pressure === null) return null
+  return {
+    projectedTokens: pressure.projectedTokens ?? null,
+    pressureTokens: pressure.pressureTokens ?? null,
+    contextWindow: pressure.contextWindow ?? null,
+  }
+}
+
+/**
+ * Whether the context a reminder was raised for is still the one on screen.
+ * @param {{ projectedTokens: number | null, pressureTokens: number | null, contextWindow: number | null } | null} captured
+ * - the snapshot taken when the reminder was raised.
+ * @param {{ projectedTokens: number | null, pressureTokens: number | null, contextWindow: number | null } | null} current
+ * - the snapshot read at confirmation.
+ * @returns {boolean} true only when both snapshots are known and equal.
+ */
+export function sameContext(captured, current) {
+  if (captured === null || current === null) return false
+  return captured.projectedTokens === current.projectedTokens
+    && captured.pressureTokens === current.pressureTokens
+    && captured.contextWindow === current.contextWindow
+}
